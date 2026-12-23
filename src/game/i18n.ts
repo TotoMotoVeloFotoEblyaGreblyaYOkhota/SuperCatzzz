@@ -1,3 +1,4 @@
+import { ALIEN_TRANSLATIONS } from './levels_alien';
 import { GAME_TRANSLATIONS } from './levels_loc';
 
 export type Lang = 'ru' | 'en' | 'es';
@@ -58,7 +59,7 @@ export function t3(lang: Lang, ru: string, en: string, es: string): string {
 
 export function translateGameText(ruText: string, lang: Lang = activeLang): string {
   if (!ruText || lang === 'ru') return ruText;
-  return GAME_TRANSLATIONS[lang][ruText] ?? ruText;
+  return ALIEN_TRANSLATIONS[lang][ruText] ?? GAME_TRANSLATIONS[lang][ruText] ?? ruText;
 }
 
 export interface UiStrings {
@@ -147,7 +148,7 @@ export const UI_STRINGS: Record<Lang, UiStrings> = {
   ru: {
     pageTitle: 'Коты Башни: Тень и Искра',
     titleAlt: 'Томас, Торквемада и спящий пёс Баскервиль в башне',
-    eyebrow: 'Интерактивная сказка-головоломка · 10 глав',
+    eyebrow: 'Интерактивная сказка-головоломка · 15 глав',
     svgTitleTop: 'КОТЫ БАШНИ',
     svgTitleSub: 'ТЕНЬ И ИСКРА',
     heroBeforeThomas: 'Двое чёрных котов — маг ',
@@ -155,10 +156,10 @@ export const UI_STRINGS: Record<Lang, UiStrings> = {
     heroMid: ' и хакер ',
     heroTorqName: 'Торквемада',
     heroAfterTorq:
-      ' — заперты на вершине древней башни, а у выхода храпит огромный кибер-пёс. Спуститесь на свободу через десять запутанных комнат!',
+      ' — сбегают из древней башни мимо кибер-пса, а за её вратами встречают котов-инопланетян и их летающую тарелку! Пройдите все 15 глав I части!',
     startEscape: 'Начать побег',
     continueChapter: (n) => `Продолжить (Глава ${n})`,
-    chooseChapterBtn: 'Выбор главы (1–10)',
+    chooseChapterBtn: 'Выбор главы (1–15)',
     chaptersHeading: 'Главы башни (можно начать с любой)',
     startFromCh1: 'Начать с 1-й главы',
     chapterWord: 'Глава',
@@ -212,8 +213,8 @@ export const UI_STRINGS: Record<Lang, UiStrings> = {
       `Глава ${String(id).padStart(2, '0')} пройдена · Время ${timeStr}`,
     nextChapter: 'Следующая глава',
     replayRoom: 'Переиграть комнату',
-    allClearedBadge: 'Все 10 глав башни пройдены!',
-    victoryHeading: 'Свобода под Звёздной Ночью!',
+    allClearedBadge: 'Все 15 глав I части пройдены!',
+    victoryHeading: 'В неизвестное направление!',
     pauseHeading: 'Пауза',
     pauseChapterLine: (id, title) => `Глава ${id}: ${title}`,
     resumeGame: 'Продолжить игру',
@@ -229,7 +230,7 @@ export const UI_STRINGS: Record<Lang, UiStrings> = {
   en: {
     pageTitle: 'Tower Cats: Shadow & Spark',
     titleAlt: 'Thomas, Torquemada and the sleeping hound Baskerville in the tower',
-    eyebrow: 'Interactive Fairytale Puzzle · 10 Chapters',
+    eyebrow: 'Interactive Fairytale Puzzle · 15 Chapters',
     svgTitleTop: 'TOWER CATS',
     svgTitleSub: 'SHADOW & SPARK',
     heroBeforeThomas: 'Two black cats — wizard ',
@@ -237,10 +238,10 @@ export const UI_STRINGS: Record<Lang, UiStrings> = {
     heroMid: ' and hacker ',
     heroTorqName: 'Torquemada',
     heroAfterTorq:
-      ' — are locked atop an ancient tower while a colossal cyber-hound snores by the gate. Escape to freedom through ten tricky rooms!',
+      ' — escape the ancient tower past a cyber-hound, only to meet alien cats and their flying saucer outside! Complete all 15 chapters of Part 1!',
     startEscape: 'Start Escape',
     continueChapter: (n) => `Continue (Chapter ${n})`,
-    chooseChapterBtn: 'Select Chapter (1–10)',
+    chooseChapterBtn: 'Select Chapter (1–15)',
     chaptersHeading: 'Tower Chapters (play any chapter)',
     startFromCh1: 'Start from Chapter 1',
     chapterWord: 'Chapter',
@@ -294,8 +295,8 @@ export const UI_STRINGS: Record<Lang, UiStrings> = {
       `Chapter ${String(id).padStart(2, '0')} Cleared · Time ${timeStr}`,
     nextChapter: 'Next Chapter',
     replayRoom: 'Replay Room',
-    allClearedBadge: 'All 10 tower chapters completed!',
-    victoryHeading: 'Freedom Under the Starry Night!',
+    allClearedBadge: 'All 15 chapters of Part 1 completed!',
+    victoryHeading: 'Into the Unknown Stars!',
     pauseHeading: 'Paused',
     pauseChapterLine: (id, title) => `Chapter ${id}: ${title}`,
     resumeGame: 'Resume Game',
@@ -311,7 +312,7 @@ export const UI_STRINGS: Record<Lang, UiStrings> = {
   es: {
     pageTitle: 'Gatos de la Torre: Sombra y Chispa',
     titleAlt: 'Tomás, Torquemada y el sabueso dormido Baskerville en la torre',
-    eyebrow: 'Aventura de Puzles Interactiva · 10 Capítulos',
+    eyebrow: 'Aventura de Puzles Interactiva · 15 Capítulos',
     svgTitleTop: 'GATOS DE LA TORRE',
     svgTitleSub: 'SOMBRA Y CHISPA',
     heroBeforeThomas: 'Dos gatos negros — el mago ',
@@ -319,10 +320,10 @@ export const UI_STRINGS: Record<Lang, UiStrings> = {
     heroMid: ' y el hacker ',
     heroTorqName: 'Torquemada',
     heroAfterTorq:
-      ' — están encerrados en lo alto de una torre antigua mientras un ciber-sabueso gigante ronca en la salida. ¡Escapa hacia la libertad por diez salas enrevesadas!',
+      ' — escapan de una torre antigua y encuentran a gatos alienígenas y su platillo volante. ¡Supera los 15 capítulos de la Parte 1!',
     startEscape: 'Iniciar Fuga',
     continueChapter: (n) => `Continuar (Capítulo ${n})`,
-    chooseChapterBtn: 'Elegir Capítulo (1–10)',
+    chooseChapterBtn: 'Elegir Capítulo (1–15)',
     chaptersHeading: 'Capítulos de la Torre (empieza cualquiera)',
     startFromCh1: 'Empezar en el Capítulo 1',
     chapterWord: 'Capítulo',
@@ -376,8 +377,8 @@ export const UI_STRINGS: Record<Lang, UiStrings> = {
       `Capítulo ${String(id).padStart(2, '0')} Superado · Tiempo ${timeStr}`,
     nextChapter: 'Siguiente Capítulo',
     replayRoom: 'Repetir Sala',
-    allClearedBadge: '¡Los 10 capítulos de la torre superados!',
-    victoryHeading: '¡Libertad Bajo la Noche Estrellada!',
+    allClearedBadge: '¡Los 15 capítulos de la Parte 1 superados!',
+    victoryHeading: '¡Rumbo a lo Desconocido!',
     pauseHeading: 'Pausa',
     pauseChapterLine: (id, title) => `Capítulo ${id}: ${title}`,
     resumeGame: 'Continuar',

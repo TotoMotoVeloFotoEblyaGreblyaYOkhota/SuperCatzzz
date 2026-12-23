@@ -134,7 +134,7 @@ export default function App() {
   const [unlockedLevel, setUnlockedLevel] = useState<number>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
-      return saved ? Math.max(1, Math.min(10, parseInt(saved, 10) || 1)) : 1;
+      return saved ? Math.max(1, Math.min(LEVELS.length, parseInt(saved, 10) || 1)) : 1;
     } catch {
       return 1;
     }
@@ -618,7 +618,7 @@ export default function App() {
           if (seq.timer >= seq.duration) {
             const epilogue = seq.epilogue;
             st.exitSequence = null;
-            const nextLvl = Math.min(10, lvl.id + 1);
+            const nextLvl = Math.min(LEVELS.length, lvl.id + 1);
             setUnlockedLevel((prev) => {
               const updated = Math.max(prev, nextLvl);
               try {
@@ -633,7 +633,7 @@ export default function App() {
               title: translateGameText(lvl.title, activeLang),
               message: epilogue,
             });
-            setScreen(lvl.id === 10 ? 'GAME_VICTORY' : 'LEVEL_WIN');
+            setScreen(lvl.id === LEVELS.length ? 'GAME_VICTORY' : 'LEVEL_WIN');
             void voiceEngine.speak('system', epilogue, activeLang);
           }
         }
@@ -1083,7 +1083,7 @@ export default function App() {
         onChangeLang={handleChangeLang}
         onResume={() => setScreen('PLAYING')}
         onRetryLevel={() => loadLevel(currentLevel.id)}
-        onNextLevel={() => loadLevel(Math.min(10, currentLevel.id + 1))}
+        onNextLevel={() => loadLevel(Math.min(LEVELS.length, currentLevel.id + 1))}
         onGoTitle={() => {
           voiceEngine.stop();
           setScreen('TITLE');

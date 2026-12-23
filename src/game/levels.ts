@@ -1,4 +1,5 @@
 import { getCurrentLang, t3, translateGameText } from './i18n';
+import { ALIEN_LEVELS } from './levels_alien';
 import { ActionContext, LevelDefinition } from './types';
 
 function defaultWrongReaction(ctx: ActionContext) {
@@ -2852,4 +2853,5 @@ export const LEVELS: LevelDefinition[] = [
       defaultWrongReaction(ctx);
     },
   },
+  ...ALIEN_LEVELS,
 ];

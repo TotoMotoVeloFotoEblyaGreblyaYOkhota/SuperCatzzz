@@ -144,6 +144,16 @@ function getItemSpriteKey(icon: InventoryItem['icon']): SpriteKey {
       return 'prop_anvil';
     case 'duster':
       return 'prop_duster';
+    case 'diamond_cat':
+      return 'diamond_cat';
+    case 'star_cube':
+      return 'prop_star_cube';
+    case 'moon_prism':
+      return 'prop_moon_prism';
+    case 'laser_pointer':
+      return 'prop_laser_pointer';
+    case 'star_treats':
+      return 'prop_star_treats';
     default:
       return 'prop_key';
   }

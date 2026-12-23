@@ -58,7 +58,17 @@ export type SpriteKey =
   | 'prop_mug'
   | 'prop_mouse'
   | 'prop_anvil'
-  | 'prop_duster';
+  | 'prop_duster'
+  | 'alien_zippo'
+  | 'alien_astro'
+  | 'ufo_saucer'
+  | 'diamond_cat'
+  | 'prop_translator'
+  | 'prop_star_cube'
+  | 'prop_moon_prism'
+  | 'prop_crypto_chest'
+  | 'prop_laser_pointer'
+  | 'prop_star_treats';
 
 const ROOM_IMAGE_PATHS: Record<number, string> = {
   1: '/src/assets/images/room_tower_cell_1795457027145.jpg',
@@ -71,6 +81,11 @@ const ROOM_IMAGE_PATHS: Record<number, string> = {
   8: '/src/assets/images/room_cyber_forge_1795457032355.jpg',
   9: '/src/assets/images/room_spiral_well_1795457033925.jpg',
   10: '/src/assets/images/room_freedom_gates_1795457035308.jpg',
+  11: '/src/assets/images/room_ufo_meadow_1798025724632.jpg',
+  12: '/src/assets/images/room_star_trail_1798025726291.jpg',
+  13: '/src/assets/images/room_diamond_vault_1798025726247.jpg',
+  14: '/src/assets/images/room_ufo_meadow_1798025724632.jpg',
+  15: '/src/assets/images/room_ufo_bridge_1798025728139.jpg',
 };
 
 const SHEET_PATHS = {
@@ -87,6 +102,8 @@ const SHEET_PATHS = {
   propsExtra: '/src/assets/images/sprites_extra_props_1795457127606.jpg',
   propsOrganTech: '/src/assets/images/sprites_organ_tech_props_1795462803678.jpg',
   propsForge: '/src/assets/images/sprites_forge_heavy_props_1795462804212.jpg',
+  alienCats: '/src/assets/images/sprites_alien_cats_1798025729197.jpg',
+  sciFiProps: '/src/assets/images/sprites_sci_fi_props_1798025728984.jpg',
 };
 
 const roomImages = new Map<number, HTMLImageElement>();
@@ -106,8 +123,8 @@ function loadImage(src: string): Promise<HTMLImageElement> {
 
 function isGreenBg(r: number, g: number, b: number, strictPureGreen: boolean): boolean {
   if (strictPureGreen) {
-    // Tighter key for sheets containing pastel yellow-green stink clouds / details
-    return g > 145 && g - Math.max(r, b) > 78 && r < 140 && b < 140;
+    // Protects mint-turquoise alien cat fur, pastel stink clouds, and glass space helmet tints
+    return g > 175 && g - Math.max(r, b) > 110 && r < 95 && b < 95;
   }
   return g > 105 && g - Math.max(r, b) > 36;
 }
@@ -580,6 +597,41 @@ export function preloadAllGameAssets() {
           'prop_scanner',
         ],
         { targetMaxDim: 168, addOutline: true, levels: 14 }
+      );
+    })
+    .catch(() => {});
+
+  // 7. Load alien cats, flying saucer, and Diamond Cat Figurine (mint-safe strict #00FF00 key!)
+  loadImage(SHEET_PATHS.alienCats)
+    .then((img) => {
+      const keyed = chromaKeyImage(img, true);
+      extractGrid(
+        keyed,
+        1,
+        4,
+        ['alien_zippo', 'alien_astro', 'ufo_saucer', 'diamond_cat'],
+        { targetMaxDim: 195, addOutline: false, preserveRawPixelArt: true }
+      );
+    })
+    .catch(() => {});
+
+  // 8. Load sci-fi alien props (translator, star cube, moon prism, crypto chest, laser pointer, star treats)
+  loadImage(SHEET_PATHS.sciFiProps)
+    .then((img) => {
+      const keyed = chromaKeyImage(img, true);
+      extractGrid(
+        keyed,
+        2,
+        3,
+        [
+          'prop_translator',
+          'prop_star_cube',
+          'prop_moon_prism',
+          'prop_crypto_chest',
+          'prop_laser_pointer',
+          'prop_star_treats',
+        ],
+        { targetMaxDim: 152, addOutline: false, preserveRawPixelArt: true }
       );
     })
     .catch(() => {});

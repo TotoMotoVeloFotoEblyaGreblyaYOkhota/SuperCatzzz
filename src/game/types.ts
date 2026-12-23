@@ -30,7 +30,12 @@ export interface InventoryItem {
     | 'mug'
     | 'mouse'
     | 'anvil'
-    | 'duster';
+    | 'duster'
+    | 'diamond_cat'
+    | 'star_cube'
+    | 'moon_prism'
+    | 'laser_pointer'
+    | 'star_treats';
 }
 
 export interface WalkZone {
@@ -131,7 +136,18 @@ export type HotspotVisual =
   | 'coffee_mug'
   | 'windup_mouse'
   | 'anvil'
-  | 'feather_duster';
+  | 'feather_duster'
+  | 'alien_zippo'
+  | 'alien_astro'
+  | 'ufo_saucer'
+  | 'diamond_cat'
+  | 'translator'
+  | 'star_cube'
+  | 'moon_prism'
+  | 'crypto_chest'
+  | 'laser_pointer'
+  | 'star_treats'
+  | 'ufo_console';
 
 export type NpcCoat = 'ginger' | 'tabby' | 'white' | 'gray' | 'ginger_white';
 

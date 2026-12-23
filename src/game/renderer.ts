@@ -820,6 +820,26 @@ function getPropSpriteKey(hs: Hotspot): SpriteKey | null {
       return 'prop_anvil';
     case 'feather_duster':
       return 'prop_duster';
+    case 'alien_zippo':
+      return 'alien_zippo';
+    case 'alien_astro':
+      return 'alien_astro';
+    case 'ufo_saucer':
+      return 'ufo_saucer';
+    case 'diamond_cat':
+      return 'diamond_cat';
+    case 'translator':
+      return 'prop_translator';
+    case 'star_cube':
+      return 'prop_star_cube';
+    case 'moon_prism':
+      return 'prop_moon_prism';
+    case 'crypto_chest':
+      return 'prop_crypto_chest';
+    case 'laser_pointer':
+      return 'prop_laser_pointer';
+    case 'star_treats':
+      return 'prop_star_treats';
     default:
       return null;
   }
@@ -1163,6 +1183,23 @@ function drawHotspot(
     return;
   }
 
+  // 7b. Glowing Diamond Console Socket (Chapter 15 UFO bridge)
+  if (hs.visual === 'ufo_console') {
+    ctx.save();
+    const pulse = 0.65 + Math.sin(time * 4.5) * 0.3;
+    ctx.translate(cx, cy);
+    ctx.rotate(Math.PI / 4);
+    ctx.strokeStyle = hs.active ? '#7EE081' : `rgba(0, 229, 255, ${pulse})`;
+    ctx.lineWidth = 4;
+    ctx.strokeRect(-26, -26, 52, 52);
+    if (hs.active) {
+      ctx.fillStyle = 'rgba(0, 229, 255, 0.28)';
+      ctx.fillRect(-24, -24, 48, 48);
+    }
+    ctx.restore();
+    return;
+  }
+
   // 8. Raster Props from extracted sprite sheets + per-prop live animations!
   const propKey = getPropSpriteKey(hs);
   if (propKey) {
@@ -1214,6 +1251,21 @@ function drawHotspot(
         extraRot = hs.active ? Math.sin(time * 14) * 0.35 : -0.12;
       } else if (hs.visual === 'anvil' && hs.active) {
         extraY = 8;
+      } else if (hs.visual === 'alien_zippo') {
+        extraY = Math.sin(time * 2.8) * 3;
+      } else if (hs.visual === 'alien_astro') {
+        extraY = Math.sin(time * 3.4 + 1) * 4;
+        extraRot = Math.sin(time * 2.2) * 0.04;
+      } else if (hs.visual === 'ufo_saucer') {
+        extraY = Math.sin(time * 2.4) * 8;
+        extraRot = Math.sin(time * 1.4) * 0.03;
+      } else if (hs.visual === 'diamond_cat') {
+        extraY = Math.sin(time * 3.2) * 5;
+      } else if (hs.visual === 'star_cube') {
+        extraY = Math.sin(time * 2.9) * 6;
+        extraRot = Math.sin(time * 1.6) * 0.08;
+      } else if (hs.visual === 'moon_prism') {
+        extraY = Math.sin(time * 3.0) * 4;
       }
 
       // Soft ambient neon halo behind active devices & powered items (no boxy frames!)
@@ -1370,6 +1422,21 @@ function drawHotspot(
         const sOff = Math.sin(time * 5) * 14;
         ctx.fillRect(Math.round(cx + sOff), Math.round(hs.y - 6), 8, 8);
         ctx.fillRect(Math.round(cx - sOff - 6), Math.round(hs.y + 8), 6, 6);
+        ctx.restore();
+      } else if (hs.visual === 'diamond_cat') {
+        ctx.save();
+        ctx.fillStyle = '#E0F2FE';
+        for (let i = 0; i < 4; i++) {
+          const ang = time * 2.5 + i * 1.57;
+          const sx = cx + Math.cos(ang) * 34;
+          const sy = cy + extraY + Math.sin(ang * 1.2) * 30;
+          ctx.fillRect(Math.round(sx - 3), Math.round(sy - 3), 6, 6);
+        }
+        ctx.restore();
+      } else if (hs.visual === 'laser_pointer' && hs.active) {
+        ctx.save();
+        ctx.fillStyle = '#EF4444';
+        ctx.fillRect(Math.round(cx + 28 + Math.sin(time * 9) * 10), Math.round(cy + Math.cos(time * 7) * 8), 8, 8);
         ctx.restore();
       }
     }
