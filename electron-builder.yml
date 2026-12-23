@@ -1,0 +1,60 @@
+appId: com.towercats.shadowandspark
+productName: Tower Cats - Shadow & Spark
+copyright: Copyright © 2026 Tower Cats
+
+directories:
+  output: release
+  buildResources: build
+
+files:
+  - dist/**/*
+  - electron/**/*
+  - build/icon.png
+  - build/icon.ico
+  - public/favicon.ico
+  - package.json
+
+asar: true
+
+linux:
+  icon: build/icon.png
+  category: Game
+  synopsis: 2D Gobliins-style comedy puzzle adventure with two black cats
+  target:
+    - target: AppImage
+      arch:
+        - x64
+    - target: deb
+      arch:
+        - x64
+    - target: tar.gz
+      arch:
+        - x64
+  desktop:
+    entry:
+      Name: Tower Cats - Shadow & Spark
+      Comment: Коты Башни: Тень и Искра — 2D puzzle adventure
+      Categories: Game;AdventureGame;LogicGame;
+      StartupWMClass: tower-cats-desktop
+
+win:
+  icon: build/icon.ico
+  target:
+    - target: nsis
+      arch:
+        - x64
+    - target: portable
+      arch:
+        - x64
+
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: Tower Cats - Shadow & Spark
+
+portable:
+  artifactName: TowerCats-Portable-${version}-win-${arch}.${ext}
+
+artifactName: TowerCats-${version}-${os}-${arch}.${ext}
