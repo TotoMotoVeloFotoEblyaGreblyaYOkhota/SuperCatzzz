@@ -148,6 +148,46 @@ class SoundEngine {
         });
         break;
       }
+      case 'squeak': {
+        // Rubber duckie comical squeak!
+        this.tone(ctx, 'square', 980, 1460, now, 0.075, 0.08);
+        this.tone(ctx, 'triangle', 1420, 860, now + 0.07, 0.095, 0.11);
+        break;
+      }
+      case 'boing': {
+        // Cartoon spring wobble
+        this.tone(ctx, 'sine', 180, 520, now, 0.1, 0.13);
+        this.tone(ctx, 'triangle', 500, 220, now + 0.09, 0.12, 0.1);
+        this.tone(ctx, 'sine', 240, 410, now + 0.19, 0.11, 0.08);
+        break;
+      }
+      case 'sneeze': {
+        // Build-up inhale + comic sneeze burst
+        this.tone(ctx, 'sine', 360, 740, now, 0.11, 0.08);
+        this.noise(ctx, now + 0.12, 0.18, 2100, 0.15);
+        this.tone(ctx, 'sawtooth', 480, 190, now + 0.12, 0.14, 0.08);
+        break;
+      }
+      case 'bonk': {
+        // Iron anvil / frying pan slapstick clang
+        this.tone(ctx, 'triangle', 320, 95, now, 0.14, 0.16);
+        this.tone(ctx, 'square', 840, 590, now, 0.08, 0.09);
+        this.noise(ctx, now, 0.07, 1600, 0.08);
+        break;
+      }
+      case 'fizz': {
+        // Steaming coffee / potion fizz / stinky cloud hiss
+        this.noise(ctx, now, 0.24, 2800, 0.07);
+        this.tone(ctx, 'sine', 620, 940, now + 0.04, 0.18, 0.06);
+        break;
+      }
+      case 'purr_laugh': {
+        // Cheeky Gobliins cat chuckle
+        [440, 554, 494, 659].forEach((freq, i) => {
+          this.tone(ctx, 'triangle', freq, freq * 1.06, now + i * 0.065, 0.07, 0.1);
+        });
+        break;
+      }
     }
   }
 

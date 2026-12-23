@@ -1,3 +1,5 @@
+import { pixelizeRoomBackdrop, pixelizeSprite } from './pixelize';
+
 export type SpriteKey =
   | 'thomas_idle'
   | 'thomas_walk'
@@ -48,7 +50,15 @@ export type SpriteKey =
   | 'prop_bolt'
   | 'prop_furnace'
   | 'prop_uv_lamp'
-  | 'prop_scanner';
+  | 'prop_scanner'
+  | 'prop_duck'
+  | 'prop_sock'
+  | 'prop_fishbone'
+  | 'prop_cheese'
+  | 'prop_mug'
+  | 'prop_mouse'
+  | 'prop_anvil'
+  | 'prop_duster';
 
 const ROOM_IMAGE_PATHS: Record<number, string> = {
   1: '/src/assets/images/room_tower_cell_1795457027145.jpg',
@@ -64,8 +74,14 @@ const ROOM_IMAGE_PATHS: Record<number, string> = {
 };
 
 const SHEET_PATHS = {
-  thomas: '/src/assets/images/sprites_thomas_cat_1795457036402.jpg',
-  torq: '/src/assets/images/sprites_torq_cat_1795460609074.jpg',
+  // Brand-new authentic 16-bit Gobliins pixel-art hero & humor sheets
+  thomasPixel: '/src/assets/images/pixel_thomas_sheet_1798020791600.jpg',
+  torqPixel: '/src/assets/images/pixel_torq_sheet_1798020795759.jpg',
+  propsHumorPixel: '/src/assets/images/pixel_props_humor_1798020793137.jpg',
+  // Legacy fallback sheets
+  thomasFallback: '/src/assets/images/sprites_thomas_cat_1795457036402.jpg',
+  torqFallback: '/src/assets/images/sprites_torq_cat_1795460609074.jpg',
+  // Existing raster sheets processed through Gobliins pixelizer + 1px dark outline
   dogNpcs: '/src/assets/images/sprites_dog_npcs_1795457128590.jpg',
   propsMain: '/src/assets/images/sprites_game_props_1795457056049.jpg',
   propsExtra: '/src/assets/images/sprites_extra_props_1795457127606.jpg',
@@ -74,6 +90,7 @@ const SHEET_PATHS = {
 };
 
 const roomImages = new Map<number, HTMLImageElement>();
+const roomPixelCanvases = new Map<number, HTMLCanvasElement>();
 const spriteMap = new Map<SpriteKey, HTMLCanvasElement>();
 let initStarted = false;
 
@@ -87,23 +104,25 @@ function loadImage(src: string): Promise<HTMLImageElement> {
   });
 }
 
-function isGreenBg(r: number, g: number, b: number): boolean {
-  // Generous green-screen test that handles JPEG compression near #00FF00
-  // without touching cyan (b >= g - 20) or gold/yellow (r >= g - 20)
+function isGreenBg(r: number, g: number, b: number, strictPureGreen: boolean): boolean {
+  if (strictPureGreen) {
+    // Tighter key for sheets containing pastel yellow-green stink clouds / details
+    return g > 145 && g - Math.max(r, b) > 78 && r < 140 && b < 140;
+  }
   return g > 105 && g - Math.max(r, b) > 36;
 }
 
 /**
- * Extracts a clean alpha-transparent canvas from a raster sheet by flood-filling
- * connected green-screen pixels inward from the outer boundary + soft despill.
+ * Extracts a crisp 1-bit alpha-transparent canvas from a raster sheet by flood-filling
+ * connected green-screen pixels inward from the outer boundary.
  */
-function chromaKeyImage(img: HTMLImageElement): HTMLCanvasElement {
+function chromaKeyImage(img: HTMLImageElement, strictPureGreen = false): HTMLCanvasElement {
   const w = img.naturalWidth;
   const h = img.naturalHeight;
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
-  const ctx = c.getContext('2d')!;
+  const ctx = c.getContext('2d', { willReadFrequently: true })!;
   ctx.drawImage(img, 0, 0);
 
   const imgData = ctx.getImageData(0, 0, w, h);
@@ -116,13 +135,12 @@ function chromaKeyImage(img: HTMLImageElement): HTMLCanvasElement {
   const tryPush = (idx: number) => {
     if (visited[idx]) return;
     const p = idx * 4;
-    if (isGreenBg(d[p], d[p + 1], d[p + 2])) {
+    if (isGreenBg(d[p], d[p + 1], d[p + 2], strictPureGreen)) {
       visited[idx] = 1;
       queue[tail++] = idx;
     }
   };
 
-  // Seed flood-fill from outer border + a sparse grid of known margin lines
   for (let x = 0; x < w; x++) {
     tryPush(x);
     tryPush((h - 1) * w + x);
@@ -144,8 +162,7 @@ function chromaKeyImage(img: HTMLImageElement): HTMLCanvasElement {
     if (y < h - 1) tryPush(idx + w);
   }
 
-  // Also check any enclosed interior green holes (e.g. between cat legs/arms or catapult frame)
-  // that are VERY pure bright green (#00FF00) so interior cutouts are transparent too!
+  // Interior enclosed pure bright green cutouts (between legs, handles, gears)
   for (let i = 0; i < w * h; i++) {
     const p = i * 4;
     if (d[p + 3] > 0 && d[p + 1] > 185 && d[p] < 65 && d[p + 2] < 65) {
@@ -153,7 +170,7 @@ function chromaKeyImage(img: HTMLImageElement): HTMLCanvasElement {
     }
   }
 
-  // Strip straight full-width / full-height dark divider grid lines if present on generated sheets
+  // Strip full-width / full-height dark divider lines if present
   const rowOpaqueDark = new Uint16Array(h);
   const colOpaqueDark = new Uint16Array(w);
   for (let y = 0; y < h; y++) {
@@ -182,7 +199,7 @@ function chromaKeyImage(img: HTMLImageElement): HTMLCanvasElement {
     }
   }
 
-  // Soft 1px edge despill + anti-aliasing on pixels bordering transparent area
+  // Hard 1-bit pixel edge cleanup & green despill (zero fuzzy halo!)
   for (let y = 1; y < h - 1; y++) {
     for (let x = 1; x < w - 1; x++) {
       const idx = y * w + x;
@@ -200,11 +217,17 @@ function chromaKeyImage(img: HTMLImageElement): HTMLCanvasElement {
         const g = d[p + 1];
         const b = d[p + 2];
         const greenExcess = g - Math.max(r, b);
-        if (greenExcess > 14) {
-          // Despill green fringe and feather alpha slightly
-          d[p + 1] = Math.max(r, b) + 6;
-          if (greenExcess > 28) {
-            d[p + 3] = Math.max(0, 255 - (greenExcess - 28) * 5);
+        if (strictPureGreen) {
+          if (greenExcess > 56 && r < 110 && b < 110) {
+            d[p + 3] = 0;
+          } else if (greenExcess > 24 && r < 120 && b < 120) {
+            d[p + 1] = Math.max(r, b) + 4;
+          }
+        } else {
+          if (greenExcess > 32) {
+            d[p + 3] = 0;
+          } else if (greenExcess > 12) {
+            d[p + 1] = Math.max(r, b) + 4;
           }
         }
       }
@@ -215,10 +238,6 @@ function chromaKeyImage(img: HTMLImageElement): HTMLCanvasElement {
   return c;
 }
 
-/**
- * Finds continuous horizontal/vertical bands with opaque pixels inside a region
- * and returns tightly cropped canvases for each sprite cell.
- */
 function findSlicesAlongAxis(
   canvas: HTMLCanvasElement,
   rx: number,
@@ -228,7 +247,7 @@ function findSlicesAlongAxis(
   axis: 'x' | 'y',
   expectedCount: number
 ): Array<{ start: number; end: number }> {
-  const ctx = canvas.getContext('2d')!;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
   const data = ctx.getImageData(rx, ry, rw, rh).data;
   const len = axis === 'x' ? rw : rh;
   const ortho = axis === 'x' ? rh : rw;
@@ -243,10 +262,9 @@ function findSlicesAlongAxis(
         opaqueCount++;
       }
     }
-    if (opaqueCount > 3) hasContent[i] = 1;
+    if (opaqueCount > 2) hasContent[i] = 1;
   }
 
-  // Merge tiny gaps (< 10px) caused by stray sparkles
   const spans: Array<{ start: number; end: number }> = [];
   let inSpan = false;
   let start = 0;
@@ -270,13 +288,11 @@ function findSlicesAlongAxis(
     spans.push({ start, end: len - 1 });
   }
 
-  // Filter out tiny noise specks (< 25px)
-  const filtered = spans.filter((s) => s.end - s.start >= 25);
+  const filtered = spans.filter((s) => s.end - s.start >= 22);
   if (filtered.length === expectedCount) {
     return filtered;
   }
 
-  // Fallback equal division if two sprites ever touched slightly
   const fallback: Array<{ start: number; end: number }> = [];
   const step = Math.floor(len / expectedCount);
   for (let k = 0; k < expectedCount; k++) {
@@ -292,7 +308,7 @@ function tightCrop(
   rw: number,
   rh: number
 ): HTMLCanvasElement {
-  const ctx = src.getContext('2d')!;
+  const ctx = src.getContext('2d', { willReadFrequently: true })!;
   const data = ctx.getImageData(rx, ry, rw, rh).data;
   let minX = rw;
   let minY = rh;
@@ -330,7 +346,8 @@ function extractGrid(
   sheet: HTMLCanvasElement,
   rows: number,
   cols: number,
-  keys: SpriteKey[]
+  keys: SpriteKey[],
+  pixelOpts: { targetMaxDim: number; addOutline?: boolean; preserveRawPixelArt?: boolean; levels?: number }
 ) {
   const rowSpans = findSlicesAlongAxis(sheet, 0, 0, sheet.width, sheet.height, 'y', rows);
   let kIdx = 0;
@@ -343,7 +360,12 @@ function extractGrid(
       const cw = cs.end - cs.start + 1;
       const cropped = tightCrop(sheet, cs.start, rs.start, cw, rh);
       if (keys[kIdx]) {
-        spriteMap.set(keys[kIdx], cropped);
+        const px = pixelizeSprite(cropped, pixelOpts.targetMaxDim, {
+          addOutline: pixelOpts.addOutline ?? true,
+          preserveRawPixelArt: pixelOpts.preserveRawPixelArt ?? false,
+          levels: pixelOpts.levels ?? 8,
+        });
+        spriteMap.set(keys[kIdx], px);
       }
       kIdx++;
     }
@@ -354,7 +376,7 @@ function deriveGrayVariant(src: HTMLCanvasElement): HTMLCanvasElement {
   const c = document.createElement('canvas');
   c.width = src.width;
   c.height = src.height;
-  const ctx = c.getContext('2d')!;
+  const ctx = c.getContext('2d', { willReadFrequently: true })!;
   ctx.drawImage(src, 0, 0);
   const imgData = ctx.getImageData(0, 0, c.width, c.height);
   const d = imgData.data;
@@ -373,11 +395,10 @@ function deriveGingerWhiteVariant(src: HTMLCanvasElement): HTMLCanvasElement {
   const c = document.createElement('canvas');
   c.width = src.width;
   c.height = src.height;
-  const ctx = c.getContext('2d')!;
+  const ctx = c.getContext('2d', { willReadFrequently: true })!;
   ctx.drawImage(src, 0, 0);
   const imgData = ctx.getImageData(0, 0, c.width, c.height);
   const d = imgData.data;
-  // Brighten belly & give warm cream-ginger scholar look + tiny white patches
   for (let y = 0; y < c.height; y++) {
     for (let x = 0; x < c.width; x++) {
       const i = (y * c.width + x) * 4;
@@ -397,52 +418,81 @@ export function preloadAllGameAssets() {
   if (initStarted) return;
   initStarted = true;
 
-  // 1. Load all 10 room backdrops
+  // 1. Load & pixelize all 10 room backdrops into authentic 426x240 Bayer-dithered Gobliins art
   Object.entries(ROOM_IMAGE_PATHS).forEach(([idStr, path]) => {
     const id = Number(idStr);
     loadImage(path)
       .then((img) => {
         roomImages.set(id, img);
+        roomPixelCanvases.set(id, pixelizeRoomBackdrop(img));
       })
       .catch(() => {});
   });
 
-  // 2. Load & extract all raster sprite sheets
-  loadImage(SHEET_PATHS.thomas)
+  // 2. Load new native 16-bit pixel-art Thomas sheet (fallback to legacy if missing)
+  loadImage(SHEET_PATHS.thomasPixel)
+    .catch(() => loadImage(SHEET_PATHS.thomasFallback))
     .then((img) => {
       const keyed = chromaKeyImage(img);
-      extractGrid(keyed, 1, 4, [
-        'thomas_idle',
-        'thomas_walk',
-        'thomas_cast',
-        'thomas_sneak',
-      ]);
+      extractGrid(
+        keyed,
+        1,
+        4,
+        ['thomas_idle', 'thomas_walk', 'thomas_cast', 'thomas_sneak'],
+        { targetMaxDim: 185, addOutline: false, preserveRawPixelArt: true }
+      );
     })
     .catch(() => {});
 
-  loadImage(SHEET_PATHS.torq)
+  // 3. Load new native 16-bit pixel-art Torquemada sheet (3 crisp vertical white crosses!)
+  loadImage(SHEET_PATHS.torqPixel)
+    .catch(() => loadImage(SHEET_PATHS.torqFallback))
     .then((img) => {
       const keyed = chromaKeyImage(img);
-      extractGrid(keyed, 1, 4, [
-        'torq_idle',
-        'torq_walk',
-        'torq_shock',
-        'torq_strain',
-      ]);
+      extractGrid(
+        keyed,
+        1,
+        4,
+        ['torq_idle', 'torq_walk', 'torq_shock', 'torq_strain'],
+        { targetMaxDim: 195, addOutline: false, preserveRawPixelArt: true }
+      );
     })
     .catch(() => {});
 
+  // 4. Load new native 16-bit pixel-art Humor & Puzzle Props sheet (2x4)
+  loadImage(SHEET_PATHS.propsHumorPixel)
+    .then((img) => {
+      const keyed = chromaKeyImage(img, true);
+      extractGrid(
+        keyed,
+        2,
+        4,
+        [
+          'prop_duck',
+          'prop_sock',
+          'prop_fishbone',
+          'prop_cheese',
+          'prop_mug',
+          'prop_mouse',
+          'prop_anvil',
+          'prop_duster',
+        ],
+        { targetMaxDim: 128, addOutline: false, preserveRawPixelArt: true }
+      );
+    })
+    .catch(() => {});
+
+  // 5. Load & pixelize Dog, Drone-Pug, and NPC helper/pest cats with crisp dark outline
   loadImage(SHEET_PATHS.dogNpcs)
     .then((img) => {
       const keyed = chromaKeyImage(img);
-      extractGrid(keyed, 2, 3, [
-        'dog_sleep',
-        'dog_angry',
-        'drone_pug',
-        'cat_ginger',
-        'cat_tabby',
-        'cat_white',
-      ]);
+      extractGrid(
+        keyed,
+        2,
+        3,
+        ['dog_sleep', 'dog_angry', 'drone_pug', 'cat_ginger', 'cat_tabby', 'cat_white'],
+        { targetMaxDim: 180, addOutline: true, levels: 14 }
+      );
       const tabby = spriteMap.get('cat_tabby');
       if (tabby) spriteMap.set('cat_gray', deriveGrayVariant(tabby));
       const ginger = spriteMap.get('cat_ginger');
@@ -450,75 +500,97 @@ export function preloadAllGameAssets() {
     })
     .catch(() => {});
 
+  // 6. Load & pixelize existing prop sheets with crisp 1-bit alpha + HD palette
   loadImage(SHEET_PATHS.propsMain)
     .then((img) => {
       const keyed = chromaKeyImage(img);
-      extractGrid(keyed, 3, 4, [
-        'prop_key',
-        'prop_pillow',
-        'prop_panel',
-        'prop_fuse',
-        'prop_weight',
-        'prop_crate',
-        'prop_telescope',
-        'prop_plant',
-        'prop_scroll',
-        'prop_dome',
-        'prop_catapult',
-        'prop_bone',
-      ]);
+      extractGrid(
+        keyed,
+        3,
+        4,
+        [
+          'prop_key',
+          'prop_pillow',
+          'prop_panel',
+          'prop_fuse',
+          'prop_weight',
+          'prop_crate',
+          'prop_telescope',
+          'prop_plant',
+          'prop_scroll',
+          'prop_dome',
+          'prop_catapult',
+          'prop_bone',
+        ],
+        { targetMaxDim: 160, addOutline: true, levels: 14 }
+      );
     })
     .catch(() => {});
 
   loadImage(SHEET_PATHS.propsExtra)
     .then((img) => {
       const keyed = chromaKeyImage(img);
-      extractGrid(keyed, 2, 3, [
-        'prop_gear',
-        'prop_generator',
-        'prop_bell',
-        'prop_lever',
-        'prop_can',
-        'prop_lens',
-      ]);
+      extractGrid(
+        keyed,
+        2,
+        3,
+        ['prop_gear', 'prop_generator', 'prop_bell', 'prop_lever', 'prop_can', 'prop_lens'],
+        { targetMaxDim: 150, addOutline: true, levels: 14 }
+      );
     })
     .catch(() => {});
 
   loadImage(SHEET_PATHS.propsOrganTech)
     .then((img) => {
       const keyed = chromaKeyImage(img);
-      extractGrid(keyed, 2, 4, [
-        'prop_organ_key',
-        'prop_cork',
-        'prop_cable',
-        'prop_astro_ring',
-        'prop_plug',
-        'prop_photocell',
-        'prop_keycard',
-        'prop_socket',
-      ]);
+      extractGrid(
+        keyed,
+        2,
+        4,
+        [
+          'prop_organ_key',
+          'prop_cork',
+          'prop_cable',
+          'prop_astro_ring',
+          'prop_plug',
+          'prop_photocell',
+          'prop_keycard',
+          'prop_socket',
+        ],
+        { targetMaxDim: 150, addOutline: true, levels: 14 }
+      );
     })
     .catch(() => {});
 
   loadImage(SHEET_PATHS.propsForge)
     .then((img) => {
       const keyed = chromaKeyImage(img);
-      extractGrid(keyed, 2, 4, [
-        'prop_bellows',
-        'prop_chain',
-        'prop_hook',
-        'prop_mag_platform',
-        'prop_bolt',
-        'prop_furnace',
-        'prop_uv_lamp',
-        'prop_scanner',
-      ]);
+      extractGrid(
+        keyed,
+        2,
+        4,
+        [
+          'prop_bellows',
+          'prop_chain',
+          'prop_hook',
+          'prop_mag_platform',
+          'prop_bolt',
+          'prop_furnace',
+          'prop_uv_lamp',
+          'prop_scanner',
+        ],
+        { targetMaxDim: 168, addOutline: true, levels: 14 }
+      );
     })
     .catch(() => {});
 }
 
 export function getRoomImage(levelId: number): HTMLImageElement | null {
   return roomImages.get(levelId) || null;
+}
+
+export function getRoomPixelCanvas(levelId: number): HTMLCanvasElement | null {
+  return roomPixelCanvases.get(levelId) || null;
 }
 
 export function getSprite(key: SpriteKey): HTMLCanvasElement | null {

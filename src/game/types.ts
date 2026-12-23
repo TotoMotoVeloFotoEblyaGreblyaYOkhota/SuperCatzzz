@@ -22,7 +22,15 @@ export interface InventoryItem {
     | 'keycard'
     | 'bone'
     | 'chip'
-    | 'wrench';
+    | 'wrench'
+    | 'duck'
+    | 'sock'
+    | 'fishbone'
+    | 'cheese'
+    | 'mug'
+    | 'mouse'
+    | 'anvil'
+    | 'duster';
 }
 
 export interface WalkZone {
@@ -115,7 +123,15 @@ export type HotspotVisual =
   | 'bio_scanner'
   | 'helm_wheel'
   | 'helper_cat'
-  | 'pest_cat';
+  | 'pest_cat'
+  | 'rubber_duck'
+  | 'stinky_sock'
+  | 'fishbone'
+  | 'magic_cheese'
+  | 'coffee_mug'
+  | 'windup_mouse'
+  | 'anvil'
+  | 'feather_duster';
 
 export type NpcCoat = 'ginger' | 'tabby' | 'white' | 'gray' | 'ginger_white';
 
@@ -170,7 +186,7 @@ export interface Particle {
   maxLife: number;
   size: number;
   color: string;
-  kind: 'star' | 'spark' | 'smoke' | 'zzz' | 'note' | 'heart' | 'dust';
+  kind: 'star' | 'spark' | 'smoke' | 'zzz' | 'note' | 'heart' | 'dust' | 'stink' | 'quack';
 }
 
 export interface MagicBeam {
@@ -237,6 +253,7 @@ export interface ActionContext {
   triggerCaught: (title: string, reason: string) => void;
   triggerWin: (epilogue: string) => void;
   playSound: (sound: SoundName) => void;
+  recordGag: (gagId: string) => void;
 }
 
 export type SoundName =
@@ -259,7 +276,13 @@ export type SoundName =
   | 'win'
   | 'step_stone'
   | 'door_open'
-  | 'flight_whoosh';
+  | 'flight_whoosh'
+  | 'squeak'
+  | 'boing'
+  | 'sneeze'
+  | 'bonk'
+  | 'fizz'
+  | 'purr_laugh';
 
 export interface LevelTheme {
   skyTop: string;
@@ -310,4 +333,5 @@ export interface RuntimeLevelState {
   flyingProps: FlyingProp[];
   exitSequence: ExitSequenceState | null;
   caughtSequence: CaughtSequenceState | null;
+  gagsFound: string[];
 }

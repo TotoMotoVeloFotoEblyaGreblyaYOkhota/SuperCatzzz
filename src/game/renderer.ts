@@ -1,5 +1,6 @@
 import { getCurrentLang, UI_STRINGS } from './i18n';
-import { getRoomImage, getSprite, SpriteKey } from './sprites';
+import { PIXEL_H, PIXEL_W } from './pixelize';
+import { getRoomImage, getRoomPixelCanvas, getSprite, SpriteKey } from './sprites';
 import {
   CatEntity,
   FlyingProp,
@@ -14,6 +15,16 @@ import {
 
 export const CANVAS_W = 1280;
 export const CANVAS_H = 720;
+
+let pixelBuffer: HTMLCanvasElement | null = null;
+function getPixelBuffer(): HTMLCanvasElement {
+  if (!pixelBuffer) {
+    pixelBuffer = document.createElement('canvas');
+    pixelBuffer.width = PIXEL_W;
+    pixelBuffer.height = PIXEL_H;
+  }
+  return pixelBuffer;
+}
 
 function drawSpriteAnchored(
   ctx: CanvasRenderingContext2D,
@@ -793,6 +804,22 @@ function getPropSpriteKey(hs: Hotspot): SpriteKey | null {
       return 'prop_hook';
     case 'magnet_platform':
       return 'prop_mag_platform';
+    case 'rubber_duck':
+      return 'prop_duck';
+    case 'stinky_sock':
+      return 'prop_sock';
+    case 'fishbone':
+      return 'prop_fishbone';
+    case 'magic_cheese':
+      return 'prop_cheese';
+    case 'coffee_mug':
+      return 'prop_mug';
+    case 'windup_mouse':
+      return 'prop_mouse';
+    case 'anvil':
+      return 'prop_anvil';
+    case 'feather_duster':
+      return 'prop_duster';
     default:
       return null;
   }
@@ -1171,6 +1198,22 @@ function drawHotspot(
         } else {
           extraRot = Math.sin(time * 2.5) * 0.05;
         }
+      } else if (hs.visual === 'rubber_duck') {
+        extraRot = Math.sin(time * 4.2 + hs.x) * 0.08;
+        extraY = Math.abs(Math.sin(time * 3.1)) * (hs.active ? -10 : -2);
+      } else if (hs.visual === 'stinky_sock') {
+        extraRot = Math.sin(time * 2.8) * 0.06;
+      } else if (hs.visual === 'magic_cheese') {
+        extraY = Math.sin(time * 3.6) * 4;
+      } else if (hs.visual === 'coffee_mug') {
+        extraRot = hs.active ? -0.18 : 0;
+      } else if (hs.visual === 'windup_mouse') {
+        extraRot = hs.active ? Math.sin(time * 18) * 0.12 : Math.sin(time * 4) * 0.04;
+        extraY = hs.active ? -Math.abs(Math.sin(time * 16)) * 5 : 0;
+      } else if (hs.visual === 'feather_duster') {
+        extraRot = hs.active ? Math.sin(time * 14) * 0.35 : -0.12;
+      } else if (hs.visual === 'anvil' && hs.active) {
+        extraY = 8;
       }
 
       // Soft ambient neon halo behind active devices & powered items (no boxy frames!)
@@ -1296,9 +1339,37 @@ function drawHotspot(
       if (hs.visual === 'plant' && hs.active) {
         ctx.save();
         ctx.fillStyle = '#7EE081';
-        ctx.font = 'bold 18px Manrope';
+        ctx.font = 'bold 20px "Press Start 2P", monospace';
         const zy = (time * 22) % 28;
-        ctx.fillText('Zzz...', cx + 18, hs.y - zy);
+        ctx.fillText('Z', cx + 18, hs.y - zy);
+        ctx.restore();
+      }
+
+      // Live Gobliins pixel cues for new humor props!
+      if (hs.visual === 'stinky_sock') {
+        ctx.save();
+        ctx.fillStyle = '#A3E635';
+        for (let i = 0; i < 3; i++) {
+          const sy = ((time * 28 + i * 16) % 44);
+          const sx = cx + Math.sin(time * 4 + i * 2) * 10;
+          ctx.fillRect(Math.round(sx - 4), Math.round(hs.y - sy), 8, 8);
+        }
+        ctx.restore();
+      } else if (hs.visual === 'coffee_mug') {
+        ctx.save();
+        ctx.fillStyle = '#E0F2FE';
+        for (let i = 0; i < 2; i++) {
+          const sy = ((time * 34 + i * 20) % 42);
+          const sx = cx + Math.sin(time * 5 + i * 3) * 8;
+          ctx.fillRect(Math.round(sx - 3), Math.round(hs.y + 4 - sy), 6, 8);
+        }
+        ctx.restore();
+      } else if (hs.visual === 'magic_cheese') {
+        ctx.save();
+        ctx.fillStyle = '#FDE047';
+        const sOff = Math.sin(time * 5) * 14;
+        ctx.fillRect(Math.round(cx + sOff), Math.round(hs.y - 6), 8, 8);
+        ctx.fillRect(Math.round(cx - sOff - 6), Math.round(hs.y + 8), 6, 6);
         ctx.restore();
       }
     }
@@ -1306,10 +1377,10 @@ function drawHotspot(
 }
 
 // ============================================================================
-// MAIN FRAME RENDER
+// MAIN FRAME RENDER (Authentic Gobliins 426x240 Virtual Pixel Buffer!)
 // ============================================================================
 export function renderGameFrame(
-  ctx: CanvasRenderingContext2D,
+  targetCtx: CanvasRenderingContext2D,
   level: LevelDefinition,
   state: RuntimeLevelState,
   hoveredHotspot: Hotspot | null,
@@ -1318,34 +1389,37 @@ export function renderGameFrame(
   _bubbles: SpeechBubble[],
   time: number
 ) {
-  ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+  const pb = getPixelBuffer();
+  const ctx = pb.getContext('2d')!;
+  ctx.imageSmoothingEnabled = false;
+  ctx.clearRect(0, 0, PIXEL_W, PIXEL_H);
 
-  // 1. Hand-painted raster room backdrop!
+  // 1. Pre-pixelized Bayer-dithered room backdrop (exact 426x240 native pixels!)
+  const roomPx = getRoomPixelCanvas(level.id);
   const roomImg = getRoomImage(level.id);
-  if (roomImg && roomImg.complete && roomImg.naturalWidth > 0) {
-    ctx.drawImage(roomImg, 0, 0, CANVAS_W, CANVAS_H);
+  if (roomPx) {
+    ctx.drawImage(roomPx, 0, 0, PIXEL_W, PIXEL_H);
+  } else if (roomImg && roomImg.complete && roomImg.naturalWidth > 0) {
+    ctx.drawImage(roomImg, 0, 0, PIXEL_W, PIXEL_H);
   } else {
     ctx.fillStyle = level.theme.wallBase;
-    ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+    ctx.fillRect(0, 0, PIXEL_W, PIXEL_H);
   }
 
-  // Subtle ambient vignette at top/bottom edges
-  const vig = ctx.createLinearGradient(0, 0, 0, CANVAS_H);
-  vig.addColorStop(0, 'rgba(6, 10, 24, 0.25)');
-  vig.addColorStop(0.75, 'rgba(6, 10, 24, 0)');
-  vig.addColorStop(1, 'rgba(6, 10, 24, 0.35)');
-  ctx.fillStyle = vig;
-  ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+  // Enter virtual 1280x720 coordinate space mapped cleanly onto 426x240 pixel grid
+  ctx.save();
+  ctx.scale(PIXEL_W / CANVAS_W, PIXEL_H / CANVAS_H);
+  ctx.imageSmoothingEnabled = false;
 
   // 2. Dynamic room background effects (acid bubbles, skylight beams, pendulum, vortex)
   drawLevelEffectsBehindHotspots(ctx, level, state, time);
 
-  // 3. Hotspots & Raster Props
+  // 3. Hotspots & crisp 1-bit pixel sprites
   for (const hs of state.hotspots) {
     drawHotspot(ctx, hs, state, hoveredHotspot?.id === hs.id, time);
   }
 
-  // 4. Foreground animated level event cues (hoist cables, UV beams, pouring droplets, forge flame stream)
+  // 4. Foreground animated level event cues
   drawLevelEffectsInFront(ctx, level, state, time);
 
   // 5. Hero Cats sorted by floor Y depth (further cat first, closer/active cat in front!)
@@ -1360,53 +1434,80 @@ export function renderGameFrame(
   // 6. Flying Props along parabolic trajectories
   drawFlyingProps(ctx, state.flyingProps);
 
-  // 7. Magic beams
+  // 7. Stepped Pixel Magic Beams (zero blurry Gaussian glow!)
   for (const b of beams) {
     const alpha = Math.max(0, b.life / b.maxLife);
     ctx.save();
-    ctx.strokeStyle = b.color;
     ctx.globalAlpha = alpha;
-    ctx.lineWidth = 5;
-    ctx.shadowColor = b.color;
-    ctx.shadowBlur = 14;
-    ctx.beginPath();
-    ctx.moveTo(b.fromX, b.fromY);
+    ctx.fillStyle = b.color;
+    const steps = 16;
     const midX = (b.fromX + b.toX) * 0.5;
     const midY = (b.fromY + b.toY) * 0.5 - 35;
-    ctx.quadraticCurveTo(midX, midY, b.toX, b.toY);
-    ctx.stroke();
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const omt = 1 - t;
+      const px = omt * omt * b.fromX + 2 * omt * t * midX + t * t * b.toX;
+      const py = omt * omt * b.fromY + 2 * omt * t * midY + t * t * b.toY;
+      ctx.fillRect(Math.round(px - 6), Math.round(py - 6), 12, 12);
+    }
     ctx.restore();
   }
 
-  // 8. Particles
+  // 8. Crisp Square Pixel Particles (including Gobliins stink clouds & quacks!)
   for (const p of particles) {
     const alpha = Math.max(0, p.life / p.maxLife);
     ctx.save();
     ctx.globalAlpha = alpha;
     ctx.fillStyle = p.color;
+    const px = Math.round(p.x / 3) * 3;
+    const py = Math.round(p.y / 3) * 3;
     if (p.kind === 'zzz') {
-      ctx.font = 'bold 16px Manrope';
-      ctx.fillText('Z', p.x, p.y);
+      ctx.font = 'bold 20px "Press Start 2P", monospace';
+      ctx.fillText('Z', px, py);
     } else if (p.kind === 'note') {
-      ctx.font = 'bold 18px Manrope';
-      ctx.fillText('♪', p.x, p.y);
+      ctx.fillRect(px, py - 10, 4, 14);
+      ctx.fillRect(px - 5, py, 9, 6);
+      ctx.fillRect(px, py - 10, 9, 4);
     } else if (p.kind === 'heart') {
-      ctx.font = 'bold 16px Manrope';
-      ctx.fillText('♥', p.x, p.y);
+      ctx.fillRect(px - 6, py - 6, 5, 5);
+      ctx.fillRect(px + 1, py - 6, 5, 5);
+      ctx.fillRect(px - 6, py - 2, 12, 5);
+      ctx.fillRect(px - 3, py + 3, 6, 4);
+    } else if (p.kind === 'stink') {
+      const s = Math.max(6, Math.round(p.size * 2.4));
+      ctx.fillRect(px - s * 0.5, py - s * 0.5, s, s);
+      ctx.fillStyle = '#ECFCCB';
+      ctx.fillRect(px - 2, py - 2, 4, 4);
+    } else if (p.kind === 'quack') {
+      ctx.fillStyle = '#FDE047';
+      ctx.font = 'bold 16px "Press Start 2P", monospace';
+      ctx.fillText(getCurrentLang() === 'ru' ? 'КРЯ!' : getCurrentLang() === 'es' ? 'CUAC!' : 'QUACK!', px - 20, py);
+    } else if (p.kind === 'star') {
+      const sz = Math.max(6, Math.round(p.size * 2.2));
+      ctx.fillRect(px - sz * 0.5, py - 2, sz, 4);
+      ctx.fillRect(px - 2, py - sz * 0.5, 4, sz);
     } else {
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-      ctx.fill();
+      const sz = Math.max(6, Math.round(p.size * 2));
+      ctx.fillRect(px - sz * 0.5, py - sz * 0.5, sz, sz);
     }
     ctx.restore();
   }
 
-  // 9. Brief crimson hazard flash during caught cutscene
+  // 9. Brief crimson stepped flash during caught cutscene
   if (state.caughtSequence) {
-    const flash = Math.sin(state.caughtSequence.timer * 18) * 0.12 + 0.16;
+    const flash = Math.sin(state.caughtSequence.timer * 18) * 0.12 + 0.18;
     ctx.save();
     ctx.fillStyle = `rgba(239, 68, 68, ${flash})`;
     ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
     ctx.restore();
   }
+
+  ctx.restore();
+
+  // 10. Crisp nearest-neighbor upscale onto display canvas (clean modern HD pixel art!)
+  targetCtx.save();
+  targetCtx.imageSmoothingEnabled = false;
+  targetCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+  targetCtx.drawImage(pb, 0, 0, PIXEL_W, PIXEL_H, 0, 0, CANVAS_W, CANVAS_H);
+  targetCtx.restore();
 }

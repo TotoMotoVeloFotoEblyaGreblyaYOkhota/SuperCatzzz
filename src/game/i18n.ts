@@ -135,6 +135,7 @@ export interface UiStrings {
   resumeGame: string;
   exitToMenu: string;
   languageLabel: string;
+  gagsFoundBadge: (count: number) => string;
 
   // Runtime errors & renderer
   blockedPathError: string;
@@ -218,6 +219,7 @@ export const UI_STRINGS: Record<Lang, UiStrings> = {
     resumeGame: 'Продолжить игру',
     exitToMenu: 'Выйти в меню',
     languageLabel: 'Язык игры',
+    gagsFoundBadge: (n) => `Шуток найдено: ${n}`,
 
     blockedPathError: 'Туда сейчас не пройти — дорогу перекрывает опасность или пропасть!',
     unreachableMagicHint: 'Мне туда не добраться! Может, Томас поможет магией?',
@@ -299,6 +301,7 @@ export const UI_STRINGS: Record<Lang, UiStrings> = {
     resumeGame: 'Resume Game',
     exitToMenu: 'Back to Title',
     languageLabel: 'Language',
+    gagsFoundBadge: (n) => `Gags found: ${n}`,
 
     blockedPathError: "Can't get over there yet — a hazard or chasm blocks the way!",
     unreachableMagicHint: "I can't reach that spot! Maybe Thomas can help with magic?",
@@ -380,6 +383,7 @@ export const UI_STRINGS: Record<Lang, UiStrings> = {
     resumeGame: 'Continuar',
     exitToMenu: 'Volver al Menú',
     languageLabel: 'Idioma',
+    gagsFoundBadge: (n) => `Bromas halladas: ${n}`,
 
     blockedPathError: '¡No puedo pasar aún — un peligro o un abismo bloquea el camino!',
     unreachableMagicHint: '¡No llego hasta allí! ¿Quizá Tomás pueda ayudar con magia?',

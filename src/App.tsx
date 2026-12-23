@@ -11,6 +11,7 @@ import {
   translateGameText,
   UI_STRINGS,
 } from './game/i18n';
+import { getLevelGagHotspots, handleGobliinsGag } from './game/gobliins_gags';
 import { LEVELS } from './game/levels';
 import { musicEngine } from './game/music';
 import { CANVAS_H, CANVAS_W, renderGameFrame } from './game/renderer';
@@ -53,10 +54,11 @@ function cloneHotspots(list: Hotspot[]): Hotspot[] {
 }
 
 function createRuntimeState(level: LevelDefinition): RuntimeLevelState {
+  const combinedHotspots = [...level.initialHotspots, ...getLevelGagHotspots(level.id)];
   return {
     levelId: level.id,
     flags: { ...level.initialFlags },
-    hotspots: cloneHotspots(level.initialHotspots),
+    hotspots: cloneHotspots(combinedHotspots),
     inventory: [],
     thomas: {
       id: 'thomas',
@@ -94,6 +96,7 @@ function createRuntimeState(level: LevelDefinition): RuntimeLevelState {
     flyingProps: [],
     exitSequence: null,
     caughtSequence: null,
+    gagsFound: [],
   };
 }
 
@@ -154,6 +157,7 @@ export default function App() {
     title: '',
     message: '',
   });
+  const [gagsFoundCount, setGagsFoundCount] = useState<number>(0);
   const [speechBanner, setSpeechBanner] = useState<SpeechBannerData | null>(null);
   const [lang, setLang] = useState<Lang>(() => getCurrentLang());
   const [viewport, setViewport] = useState<{ w: number; h: number }>(() => ({
@@ -311,6 +315,7 @@ export default function App() {
       setHintText(null);
       setSpeechBanner(null);
       setElapsedDisplay(0);
+      setGagsFoundCount(0);
       syncHudFromRuntime();
       setScreen('PLAYING');
 
@@ -338,20 +343,20 @@ export default function App() {
         st.torq.facing = hotspot.x + hotspot.w * 0.5 >= st.torq.x ? 1 : -1;
       }
 
-      lvl.onInteract({
+      const actionCtx = {
         cat: active,
         spell: st.thomasSpell,
         skill: st.torqSkill,
         itemId: active === 'torquemada' ? st.selectedItemId : null,
         hotspot,
         state: st,
-        addItem: (item) => {
+        addItem: (item: InventoryItem) => {
           if (!st.inventory.some((i) => i.id === item.id)) {
             st.inventory.push(item);
             setInventory([...st.inventory]);
           }
         },
-        removeItem: (itemId) => {
+        removeItem: (itemId: string) => {
           st.inventory = st.inventory.filter((i) => i.id !== itemId);
           if (st.selectedItemId === itemId) {
             st.selectedItemId = null;
@@ -364,7 +369,13 @@ export default function App() {
         spawnBeam,
         spawnFlight,
         playSound: (name: SoundName) => soundEngine.play(name),
-        triggerCaught: (title, reason) => {
+        recordGag: (gagId: string) => {
+          if (!st.gagsFound.includes(gagId)) {
+            st.gagsFound.push(gagId);
+            setGagsFoundCount(st.gagsFound.length);
+          }
+        },
+        triggerCaught: (title: string, reason: string) => {
           if (st.caughtSequence || st.exitSequence) return;
           soundEngine.play('dog_bite');
           pendingHotspotRef.current = null;
@@ -381,7 +392,7 @@ export default function App() {
             reason: translateGameText(reason, activeLang),
           };
         },
-        triggerWin: (epilogue) => {
+        triggerWin: (epilogue: string) => {
           if (st.exitSequence || st.caughtSequence) return;
           soundEngine.play('door_open');
           soundEngine.play('win');
@@ -443,7 +454,10 @@ export default function App() {
             epilogue: translateGameText(epilogue, langRef.current),
           };
         },
-      });
+      };
+
+      if (handleGobliinsGag(actionCtx)) return;
+      lvl.onInteract(actionCtx);
     },
     [say, spawnBeam, spawnFlight, spawnParticles]
   );
@@ -999,8 +1013,12 @@ export default function App() {
           setHoverLabel(null);
         }}
         onClick={handleCanvasClick}
-        style={{ width: `${Math.ceil(stageW)}px`, height: `${Math.ceil(stageH)}px` }}
-        className="relative z-10 shrink-0 block cursor-crosshair"
+        style={{
+          width: `${Math.ceil(stageW)}px`,
+          height: `${Math.ceil(stageH)}px`,
+          imageRendering: 'pixelated',
+        }}
+        className="relative z-10 shrink-0 block cursor-crosshair pixelated"
       />
 
       <GameHud
@@ -1061,6 +1079,7 @@ export default function App() {
         modalTitle={modalInfo.title}
         modalMessage={modalInfo.message}
         elapsedSeconds={elapsedDisplay}
+        gagsFound={gagsFoundCount}
         onChangeLang={handleChangeLang}
         onResume={() => setScreen('PLAYING')}
         onRetryLevel={() => loadLevel(currentLevel.id)}

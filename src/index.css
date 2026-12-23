@@ -2,9 +2,9 @@
 
 @layer base {
   :root {
-    --font-display: 'Cormorant Garamond', Georgia, serif;
-    --font-sans: 'Manrope', system-ui, -apple-system, sans-serif;
-    --font-mono: 'JetBrains Mono', monospace;
+    --font-display: 'Press Start 2P', 'Pixelify Sans', monospace;
+    --font-sans: 'Pixelify Sans', system-ui, monospace;
+    --font-mono: 'Press Start 2P', monospace;
   }
 
   html, body, #root {
@@ -14,7 +14,7 @@
     padding: 0;
     overflow: hidden;
     font-family: var(--font-sans);
-    background-color: #070D1F;
+    background-color: #070A18;
     color: #F4EFE6;
     user-select: none;
   }
@@ -22,6 +22,7 @@
 
 .font-display {
   font-family: var(--font-display);
+  letter-spacing: 0.02em;
 }
 
 .font-mono-tabular {
@@ -29,38 +30,129 @@
   font-variant-numeric: tabular-nums;
 }
 
-@keyframes slowPan {
-  0% {
-    transform: scale(1.04) translate3d(0%, 0%, 0);
-  }
-  50% {
-    transform: scale(1.09) translate3d(-1.5%, -0.8%, 0);
-  }
-  100% {
-    transform: scale(1.04) translate3d(0%, 0%, 0);
-  }
+.pixelated {
+  image-rendering: -moz-crisp-edges;
+  image-rendering: crisp-edges;
+  image-rendering: pixelated;
 }
 
-@keyframes floatGentle {
-  0%, 100% {
-    transform: translateY(0px);
+/* Authentic 16-bit Amiga / DOS Gobliins beveled stone-brass pixel frames */
+.pixel-panel {
+  background-color: #101733;
+  border: 3px solid #050811;
+  box-shadow:
+    inset 2px 2px 0 #394E8A,
+    inset -2px -2px 0 #0A0F24,
+    0 6px 0 #050811;
+}
+
+.pixel-panel-gold {
+  background-color: #141A36;
+  border: 3px solid #050811;
+  box-shadow:
+    inset 2px 2px 0 #F5B82E,
+    inset -2px -2px 0 #7C4D0B,
+    0 6px 0 #050811;
+}
+
+.pixel-panel-cyan {
+  background-color: #0B1B36;
+  border: 3px solid #050811;
+  box-shadow:
+    inset 2px 2px 0 #00E5FF,
+    inset -2px -2px 0 #0E5A6E,
+    0 6px 0 #050811;
+}
+
+.pixel-panel-purple {
+  background-color: #1A1036;
+  border: 3px solid #050811;
+  box-shadow:
+    inset 2px 2px 0 #C084FC,
+    inset -2px -2px 0 #581C87,
+    0 6px 0 #050811;
+}
+
+.pixel-panel-rose {
+  background-color: #2B1020;
+  border: 3px solid #050811;
+  box-shadow:
+    inset 2px 2px 0 #FB7185,
+    inset -2px -2px 0 #881337,
+    0 6px 0 #050811;
+}
+
+.pixel-btn {
+  background-color: #1A254D;
+  border: 3px solid #050811;
+  box-shadow:
+    inset 2px 2px 0 #4B66AD,
+    inset -2px -2px 0 #0B1126,
+    0 4px 0 #050811;
+  transition: transform 60ms steps(2), background-color 80ms;
+}
+
+.pixel-btn:hover {
+  background-color: #25346B;
+}
+
+.pixel-btn:active {
+  transform: translateY(2px);
+  box-shadow:
+    inset 2px 2px 0 #0B1126,
+    inset -2px -2px 0 #4B66AD,
+    0 2px 0 #050811;
+}
+
+.pixel-btn-gold {
+  background-color: #F5B82E;
+  color: #070A18;
+  border: 3px solid #050811;
+  box-shadow:
+    inset 2px 2px 0 #FEF08A,
+    inset -2px -2px 0 #B45309,
+    0 4px 0 #050811;
+  transition: transform 60ms steps(2), background-color 80ms;
+}
+
+.pixel-btn-gold:hover {
+  background-color: #FDE047;
+}
+
+.pixel-btn-gold:active {
+  transform: translateY(2px);
+  box-shadow:
+    inset 2px 2px 0 #B45309,
+    inset -2px -2px 0 #FEF08A,
+    0 2px 0 #050811;
+}
+
+.pixel-slot {
+  background-color: #0B1026;
+  border: 2px solid #050811;
+  box-shadow:
+    inset 2px 2px 0 #2D3F73,
+    inset -2px -2px 0 #070A18;
+}
+
+@keyframes slowPan {
+  0% {
+    transform: scale(1.03) translate3d(0%, 0%, 0);
   }
   50% {
-    transform: translateY(-6px);
+    transform: scale(1.06) translate3d(-1%, -0.5%, 0);
+  }
+  100% {
+    transform: scale(1.03) translate3d(0%, 0%, 0);
   }
 }
 
 .animate-slow-pan {
-  animation: slowPan 24s ease-in-out infinite;
-}
-
-.animate-float-gentle {
-  animation: floatGentle 4.5s ease-in-out infinite;
+  animation: slowPan 26s steps(48, end) infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-slow-pan,
-  .animate-float-gentle {
+  .animate-slow-pan {
     animation: none;
   }
 }

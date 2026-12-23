@@ -77,22 +77,22 @@ const RasterThumb: React.FC<{ spriteKey: SpriteKey; cropBust?: boolean; size?: n
         return;
       }
       const ctx = c.getContext('2d')!;
+      ctx.imageSmoothingEnabled = false;
       ctx.clearRect(0, 0, c.width, c.height);
-      const sy = 0;
-      const sh = cropBust ? sp.height * 0.68 : sp.height;
+      const sh = cropBust ? sp.height * 0.78 : sp.height;
       const scale = Math.min(c.width / sp.width, c.height / sh);
       const dw = sp.width * scale;
       const dh = sh * scale;
       ctx.drawImage(
         sp,
         0,
-        sy,
+        0,
         sp.width,
         sh,
-        (c.width - dw) * 0.5,
-        (c.height - dh) * 0.5,
-        dw,
-        dh
+        Math.round((c.width - dw) * 0.5),
+        Math.round((c.height - dh) * 0.5),
+        Math.round(dw),
+        Math.round(dh)
       );
     };
     draw();
@@ -106,7 +106,7 @@ const RasterThumb: React.FC<{ spriteKey: SpriteKey; cropBust?: boolean; size?: n
       ref={ref}
       width={size}
       height={size}
-      className="shrink-0 rounded-md pointer-events-none"
+      className="shrink-0 pointer-events-none pixelated"
       style={{ width: size, height: size }}
     />
   );
@@ -121,7 +121,29 @@ function getItemSpriteKey(icon: InventoryItem['icon']): SpriteKey {
     case 'gear':
       return 'prop_gear';
     case 'keycard':
-      return 'prop_dome';
+      return 'prop_keycard';
+    case 'bone':
+      return 'prop_bone';
+    case 'chip':
+      return 'prop_fuse';
+    case 'wrench':
+      return 'prop_lever';
+    case 'duck':
+      return 'prop_duck';
+    case 'sock':
+      return 'prop_sock';
+    case 'fishbone':
+      return 'prop_fishbone';
+    case 'cheese':
+      return 'prop_cheese';
+    case 'mug':
+      return 'prop_mug';
+    case 'mouse':
+      return 'prop_mouse';
+    case 'anvil':
+      return 'prop_anvil';
+    case 'duster':
+      return 'prop_duster';
     default:
       return 'prop_key';
   }
@@ -163,95 +185,49 @@ export const GameHud: React.FC<GameHudProps> = ({
   const langMeta = LANG_OPTIONS.find((o) => o.id === lang) || LANG_OPTIONS[0];
 
   const spells: Array<{ id: ThomasSpell; tooltip: string; icon: React.ReactNode }> = [
-    {
-      id: 'telekinesis',
-      tooltip: t.spells.telekinesis,
-      icon: <Sparkles className="w-[18px] h-[18px]" />,
-    },
-    {
-      id: 'enlarge',
-      tooltip: t.spells.enlarge,
-      icon: <Maximize2 className="w-[18px] h-[18px]" />,
-    },
-    {
-      id: 'shrink',
-      tooltip: t.spells.shrink,
-      icon: <Minimize2 className="w-[18px] h-[18px]" />,
-    },
-    {
-      id: 'shadow',
-      tooltip: t.spells.shadow,
-      icon: <Moon className="w-[18px] h-[18px]" />,
-    },
+    { id: 'telekinesis', tooltip: t.spells.telekinesis, icon: <Sparkles className="w-[18px] h-[18px]" /> },
+    { id: 'enlarge', tooltip: t.spells.enlarge, icon: <Maximize2 className="w-[18px] h-[18px]" /> },
+    { id: 'shrink', tooltip: t.spells.shrink, icon: <Minimize2 className="w-[18px] h-[18px]" /> },
+    { id: 'shadow', tooltip: t.spells.shadow, icon: <Moon className="w-[18px] h-[18px]" /> },
   ];
 
   const skills: Array<{ id: TorqSkill; tooltip: string; icon: React.ReactNode }> = [
-    {
-      id: 'paws',
-      tooltip: t.skills.paws,
-      icon: <Hand className="w-[18px] h-[18px]" />,
-    },
-    {
-      id: 'hack',
-      tooltip: t.skills.hack,
-      icon: <Zap className="w-[18px] h-[18px]" />,
-    },
+    { id: 'paws', tooltip: t.skills.paws, icon: <Hand className="w-[18px] h-[18px]" /> },
+    { id: 'hack', tooltip: t.skills.hack, icon: <Zap className="w-[18px] h-[18px]" /> },
   ];
 
   const activeHoverText = dockHoverLabel || hoverLabel;
 
   const speakerMeta = speechBanner
     ? speechBanner.who === 'thomas'
-      ? {
-          name: t.thomasSpeaker,
-          border: 'border-[#C084FC]/70',
-          accent: 'text-[#C084FC]',
-          sprite: 'thomas_idle' as SpriteKey,
-        }
+      ? { name: t.thomasSpeaker, panelClass: 'pixel-panel-purple', accent: 'text-[#C084FC]', sprite: 'thomas_idle' as SpriteKey }
       : speechBanner.who === 'torquemada'
-        ? {
-            name: t.torqSpeaker,
-            border: 'border-[#00E5FF]/70',
-            accent: 'text-[#38BDF8]',
-            sprite: 'torq_idle' as SpriteKey,
-          }
+        ? { name: t.torqSpeaker, panelClass: 'pixel-panel-cyan', accent: 'text-[#00E5FF]', sprite: 'torq_idle' as SpriteKey }
         : speechBanner.who === 'dog'
-          ? {
-              name: t.dogSpeaker,
-              border: 'border-[#FB7185]/75',
-              accent: 'text-[#FB7185]',
-              sprite: 'dog_angry' as SpriteKey,
-            }
-          : {
-              name: `${t.chapterWord} ${String(levelId).padStart(2, '0')}`,
-              border: 'border-[#F5B82E]/70',
-              accent: 'text-[#F5B82E]',
-              sprite: null,
-            }
+          ? { name: t.dogSpeaker, panelClass: 'pixel-panel-rose', accent: 'text-[#FB7185]', sprite: 'dog_angry' as SpriteKey }
+          : { name: `${t.chapterWord} ${String(levelId).padStart(2, '0')}`, panelClass: 'pixel-panel-gold', accent: 'text-[#FDE047]', sprite: null }
     : null;
 
   return (
     <>
-      {/* TOP FLOATING INFORMATIONAL WINDOW (appears only when text is active) */}
+      {/* TOP FLOATING 16-BIT INFORMATION WINDOW */}
       <div className="fixed top-3 inset-x-0 z-30 flex flex-col items-center gap-1.5 px-4 pointer-events-none">
         {hintText && (
-          <div className="pointer-events-auto w-full max-w-xl bg-[#080F22]/90 backdrop-blur-md border border-[#F5B82E]/75 rounded-2xl px-4 py-3 shadow-[0_12px_36px_rgba(0,0,0,0.72)]">
+          <div className="pointer-events-auto w-full max-w-xl pixel-panel-gold px-4 py-3">
             <div className="flex items-center justify-between gap-3 mb-1">
-              <div className="flex items-center gap-2 text-xs font-bold text-[#F5B82E]">
+              <div className="flex items-center gap-2 text-xs font-bold text-[#FDE047]">
                 <span>
                   {t.chapterWord} {String(levelId).padStart(2, '0')} · {levelTitle}
                 </span>
-                <span className="text-[#475569]">•</span>
-                <span className="text-[#FDE047]">
-                  {hintTier === 1 ? t.hintWord : t.stepPlanWord}
-                </span>
+                <span className="text-[#64748B]">•</span>
+                <span>{hintTier === 1 ? t.hintWord : t.stepPlanWord}</span>
               </div>
               <div className="flex items-center gap-1 shrink-0">
                 {onSpeakHint && (
                   <button
                     onClick={onSpeakHint}
-                    className={`p-1 rounded-md hover:bg-white/10 transition-colors cursor-pointer ${
-                      isVoiceSpeaking ? 'text-[#00E5FF] animate-pulse' : 'text-[#F5B82E] hover:text-white'
+                    className={`p-1 hover:bg-white/10 cursor-pointer ${
+                      isVoiceSpeaking ? 'text-[#00E5FF]' : 'text-[#FDE047] hover:text-white'
                     }`}
                     title={t.speakHintTip}
                     aria-label={t.speakHintTip}
@@ -261,43 +237,43 @@ export const GameHud: React.FC<GameHudProps> = ({
                 )}
                 <button
                   onClick={onCloseHint}
-                  className="p-1 text-[#94A3B8] hover:text-white rounded-md hover:bg-white/10 transition-colors cursor-pointer"
+                  className="p-1 text-[#CBD5E1] hover:text-white hover:bg-white/10 cursor-pointer"
                   aria-label={t.closeHintTip}
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
             </div>
-            <p className="text-[13px] leading-relaxed text-[#E2E8F0]">{hintText}</p>
+            <p className="text-[14px] leading-snug text-[#F4EFE6]">{hintText}</p>
           </div>
         )}
 
         {!hintText && speechBanner && speakerMeta && (
           <div
-            className={`pointer-events-auto w-full max-w-xl bg-[#080F22]/88 backdrop-blur-md border ${speakerMeta.border} rounded-2xl px-3.5 py-2.5 shadow-[0_12px_36px_rgba(0,0,0,0.7)] flex items-start gap-3`}
+            className={`pointer-events-auto w-full max-w-xl ${speakerMeta.panelClass} px-3.5 py-2.5 flex items-start gap-3`}
           >
             {speakerMeta.sprite && (
-              <div className="w-10 h-10 rounded-lg bg-[#0E1730] border border-white/10 flex items-center justify-center shrink-0 overflow-hidden">
-                <RasterThumb spriteKey={speakerMeta.sprite} cropBust size={36} />
+              <div className="pixel-slot w-11 h-11 flex items-center justify-center shrink-0 overflow-hidden">
+                <RasterThumb spriteKey={speakerMeta.sprite} cropBust size={38} />
               </div>
             )}
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2 mb-0.5">
                 <span className={`text-xs font-bold ${speakerMeta.accent}`}>{speakerMeta.name}</span>
                 {speechBanner.isIntro && (
-                  <span className="text-[11px] font-semibold text-[#F5B82E]/90 truncate">
+                  <span className="text-xs font-bold text-[#FDE047] truncate">
                     · {t.chapterWord} {String(levelId).padStart(2, '0')}: {levelTitle}
                   </span>
                 )}
               </div>
-              <p className="text-[13px] leading-snug text-[#F1F5F9]">{speechBanner.text}</p>
+              <p className="text-[14px] leading-snug text-[#F4EFE6]">{speechBanner.text}</p>
             </div>
             <div className="flex items-center gap-0.5 shrink-0">
               {onReplaySpeech && (
                 <button
                   onClick={onReplaySpeech}
-                  className={`p-1 rounded-md hover:bg-white/10 transition-colors cursor-pointer ${
-                    isVoiceSpeaking ? 'text-[#00E5FF] animate-pulse' : 'text-[#94A3B8] hover:text-white'
+                  className={`p-1 hover:bg-white/10 cursor-pointer ${
+                    isVoiceSpeaking ? 'text-[#00E5FF]' : 'text-[#CBD5E1] hover:text-white'
                   }`}
                   title={t.replaySpeechTip}
                   aria-label={t.replaySpeechTip}
@@ -307,7 +283,7 @@ export const GameHud: React.FC<GameHudProps> = ({
               )}
               <button
                 onClick={onDismissSpeech}
-                className="p-1 text-[#94A3B8] hover:text-white rounded-md hover:bg-white/10 transition-colors cursor-pointer shrink-0"
+                className="p-1 text-[#CBD5E1] hover:text-white hover:bg-white/10 cursor-pointer shrink-0"
                 aria-label={t.dismissSpeechTip}
               >
                 <X className="w-3.5 h-3.5" />
@@ -317,16 +293,16 @@ export const GameHud: React.FC<GameHudProps> = ({
         )}
 
         {activeHoverText && (
-          <div className="bg-[#080F22]/86 backdrop-blur-md border border-[#32447A]/90 rounded-full px-4 py-1 text-xs font-semibold text-[#FDE047] shadow-lg max-w-[90vw] truncate">
+          <div className="pixel-panel px-3.5 py-1 text-xs font-bold text-[#FDE047] max-w-[90vw] truncate">
             {activeHoverText}
           </div>
         )}
       </div>
 
-      {/* BOTTOM GROUPED ICON-ONLY DOCK (zero text labels) */}
+      {/* BOTTOM GROUPED ICON-ONLY DOCK (Gobliins 16-bit beveled pixel toolbar!) */}
       <div className="fixed bottom-3 left-1/2 -translate-x-1/2 z-30 max-w-[96vw]">
         <div
-          className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-2xl bg-[#080F22]/84 backdrop-blur-md border border-[#2B3D6E]/85 shadow-[0_12px_40px_rgba(0,0,0,0.75)] overflow-x-auto"
+          className="pixel-panel flex items-center gap-1.5 px-2.5 py-2 overflow-x-auto"
           onMouseLeave={() => setDockHoverLabel(null)}
         >
           {/* 1. Hero Cats */}
@@ -336,10 +312,8 @@ export const GameHud: React.FC<GameHudProps> = ({
               onMouseEnter={() => setDockHoverLabel(t.thomasDockTip)}
               title={t.thomasDockTip}
               aria-label={t.thomasSpeaker}
-              className={`w-10 h-10 rounded-xl border flex items-center justify-center transition-all cursor-pointer overflow-hidden ${
-                activeCat === 'thomas'
-                  ? 'bg-[#2B1952] border-[#C084FC] shadow-[0_0_16px_rgba(192,132,252,0.4)] scale-105'
-                  : 'bg-[#111930] border-[#253359] opacity-75 hover:opacity-100'
+              className={`w-10 h-10 flex items-center justify-center cursor-pointer overflow-hidden ${
+                activeCat === 'thomas' ? 'pixel-panel-purple scale-105' : 'pixel-slot opacity-75 hover:opacity-100'
               }`}
             >
               <RasterThumb spriteKey="thomas_idle" cropBust size={34} />
@@ -350,17 +324,15 @@ export const GameHud: React.FC<GameHudProps> = ({
               onMouseEnter={() => setDockHoverLabel(t.torqDockTip)}
               title={t.torqDockTip}
               aria-label={t.torqSpeaker}
-              className={`w-10 h-10 rounded-xl border flex items-center justify-center transition-all cursor-pointer overflow-hidden ${
-                activeCat === 'torquemada'
-                  ? 'bg-[#0F2C47] border-[#00E5FF] shadow-[0_0_16px_rgba(0,229,255,0.4)] scale-105'
-                  : 'bg-[#111930] border-[#253359] opacity-75 hover:opacity-100'
+              className={`w-10 h-10 flex items-center justify-center cursor-pointer overflow-hidden ${
+                activeCat === 'torquemada' ? 'pixel-panel-cyan scale-105' : 'pixel-slot opacity-75 hover:opacity-100'
               }`}
             >
               <RasterThumb spriteKey="torq_idle" cropBust size={34} />
             </button>
           </div>
 
-          <div className="w-px h-7 bg-[#2B3D6E]/90 mx-0.5 shrink-0" />
+          <div className="w-[3px] h-7 bg-[#050811] mx-0.5 shrink-0" />
 
           {/* 2. Active Cat Abilities (icons only) */}
           <div className="flex items-center gap-1.5 shrink-0">
@@ -374,10 +346,10 @@ export const GameHud: React.FC<GameHudProps> = ({
                       onMouseEnter={() => setDockHoverLabel(sp.tooltip)}
                       title={sp.tooltip}
                       aria-label={sp.tooltip}
-                      className={`w-10 h-10 rounded-xl border flex items-center justify-center transition-all cursor-pointer ${
+                      className={`w-10 h-10 flex items-center justify-center cursor-pointer ${
                         isActive
-                          ? 'bg-[#3B1F6E] border-[#C084FC] text-[#FDE047] shadow-[0_0_14px_rgba(192,132,252,0.3)]'
-                          : 'bg-[#111930] border-[#26355E] text-[#C084FC] hover:border-[#7C3AED] hover:text-white'
+                          ? 'pixel-panel-purple text-[#FDE047]'
+                          : 'pixel-btn text-[#C084FC] hover:text-white'
                       }`}
                     >
                       {sp.icon}
@@ -396,10 +368,10 @@ export const GameHud: React.FC<GameHudProps> = ({
                       onMouseEnter={() => setDockHoverLabel(sk.tooltip)}
                       title={sk.tooltip}
                       aria-label={sk.tooltip}
-                      className={`w-10 h-10 rounded-xl border flex items-center justify-center transition-all cursor-pointer ${
+                      className={`w-10 h-10 flex items-center justify-center cursor-pointer ${
                         isActive
-                          ? 'bg-[#0F3554] border-[#00E5FF] text-[#00E5FF] shadow-[0_0_14px_rgba(0,229,255,0.3)]'
-                          : 'bg-[#111930] border-[#26355E] text-[#38BDF8] hover:border-[#0EA5E9] hover:text-white'
+                          ? 'pixel-panel-cyan text-[#00E5FF]'
+                          : 'pixel-btn text-[#38BDF8] hover:text-white'
                       }`}
                     >
                       {sk.icon}
@@ -408,15 +380,15 @@ export const GameHud: React.FC<GameHudProps> = ({
                 })}
           </div>
 
-          <div className="w-px h-7 bg-[#2B3D6E]/90 mx-0.5 shrink-0" />
+          <div className="w-[3px] h-7 bg-[#050811] mx-0.5 shrink-0" />
 
-          {/* 3. Inventory Slots (icons only) */}
+          {/* 3. Inventory Slots (icons only — supports all 8 new Gobliins humor items!) */}
           <div className="flex items-center gap-1.5 shrink-0">
             {inventory.length === 0 ? (
               <div
                 onMouseEnter={() => setDockHoverLabel(t.emptyPackTip)}
                 title={t.emptyPackTip}
-                className="w-10 h-10 rounded-xl bg-[#0D1428]/80 border border-dashed border-[#2A3B66] flex items-center justify-center text-[#475569]"
+                className="pixel-slot w-10 h-10 flex items-center justify-center text-[#64748B]"
               >
                 <Briefcase className="w-[17px] h-[17px]" />
               </div>
@@ -435,20 +407,18 @@ export const GameHud: React.FC<GameHudProps> = ({
                     onMouseEnter={() => setDockHoverLabel(`${itemName} — ${itemDesc}`)}
                     title={`${itemName}: ${itemDesc}`}
                     aria-label={itemName}
-                    className={`w-10 h-10 rounded-xl border flex items-center justify-center transition-all cursor-pointer ${
-                      isEquipped
-                        ? 'bg-[#422D0A] border-[#F5B82E] shadow-[0_0_14px_rgba(245,184,46,0.4)] scale-105'
-                        : 'bg-[#111930] border-[#2C3E6B] hover:border-[#F5B82E]'
+                    className={`w-10 h-10 flex items-center justify-center cursor-pointer ${
+                      isEquipped ? 'pixel-panel-gold scale-105' : 'pixel-btn'
                     }`}
                   >
-                    <RasterThumb spriteKey={getItemSpriteKey(item.icon)} size={28} />
+                    <RasterThumb spriteKey={getItemSpriteKey(item.icon)} size={30} />
                   </button>
                 );
               })
             )}
           </div>
 
-          <div className="w-px h-7 bg-[#2B3D6E]/90 mx-0.5 shrink-0" />
+          <div className="w-[3px] h-7 bg-[#050811] mx-0.5 shrink-0" />
 
           {/* 4. Utility Controls (icons only) */}
           <div className="flex items-center gap-1.5 shrink-0">
@@ -456,19 +426,13 @@ export const GameHud: React.FC<GameHudProps> = ({
               onClick={onRequestHint}
               onMouseEnter={() =>
                 setDockHoverLabel(
-                  hintTier === 0
-                    ? t.hintShowTip
-                    : hintTier === 1
-                      ? t.hintPlanTip
-                      : t.hintHideTip
+                  hintTier === 0 ? t.hintShowTip : hintTier === 1 ? t.hintPlanTip : t.hintHideTip
                 )
               }
               title={t.hintShowTip}
               aria-label={t.hintWord}
-              className={`w-10 h-10 rounded-xl border flex items-center justify-center transition-all cursor-pointer ${
-                hintTier > 0
-                  ? 'bg-[#3D2C0B] border-[#F5B82E] text-[#FDE047]'
-                  : 'bg-[#111930] border-[#26355E] text-[#FDE047] hover:border-[#F5B82E]'
+              className={`w-10 h-10 flex items-center justify-center cursor-pointer ${
+                hintTier > 0 ? 'pixel-panel-gold text-[#FDE047]' : 'pixel-btn text-[#FDE047]'
               }`}
             >
               <HelpCircle className="w-[18px] h-[18px]" />
@@ -479,7 +443,7 @@ export const GameHud: React.FC<GameHudProps> = ({
               onMouseEnter={() => setDockHoverLabel(t.restartRoomTip)}
               title={t.restartRoomTip}
               aria-label={t.restartRoomTip}
-              className="w-10 h-10 rounded-xl bg-[#111930] border border-[#26355E] text-[#CBD5E1] hover:text-white hover:border-[#475F9E] flex items-center justify-center transition-all cursor-pointer"
+              className="pixel-btn w-10 h-10 text-[#E2E8F0] flex items-center justify-center cursor-pointer"
             >
               <RotateCcw className="w-[17px] h-[17px]" />
             </button>
@@ -494,7 +458,7 @@ export const GameHud: React.FC<GameHudProps> = ({
                 }
                 title={isMusicMuted ? t.musicEnableTip : t.musicDisableTip}
                 aria-label={isMusicMuted ? t.musicEnableTip : t.musicDisableTip}
-                className="relative w-10 h-10 rounded-xl bg-[#111930] border border-[#26355E] text-[#CBD5E1] hover:border-[#C084FC] flex items-center justify-center transition-all cursor-pointer"
+                className="relative pixel-btn w-10 h-10 text-[#E2E8F0] flex items-center justify-center cursor-pointer"
               >
                 <Music
                   className={`w-[17px] h-[17px] ${
@@ -502,7 +466,7 @@ export const GameHud: React.FC<GameHudProps> = ({
                   }`}
                 />
                 {(isMusicMuted || isMuted) && (
-                  <span className="absolute w-5 h-[2px] bg-[#94A3B8] rotate-45 rounded-full pointer-events-none" />
+                  <span className="absolute w-5 h-[2px] bg-[#94A3B8] rotate-45 pointer-events-none" />
                 )}
               </button>
             )}
@@ -514,7 +478,7 @@ export const GameHud: React.FC<GameHudProps> = ({
               }
               title={isMuted ? t.soundEnableTip : t.soundDisableTip}
               aria-label={isMuted ? t.soundEnableTip : t.soundDisableTip}
-              className="w-10 h-10 rounded-xl bg-[#111930] border border-[#26355E] text-[#CBD5E1] hover:border-[#00E5FF] flex items-center justify-center transition-all cursor-pointer"
+              className="pixel-btn w-10 h-10 flex items-center justify-center cursor-pointer"
             >
               {isMuted ? (
                 <VolumeX className="w-[18px] h-[18px] text-[#94A3B8]" />
@@ -525,15 +489,13 @@ export const GameHud: React.FC<GameHudProps> = ({
 
             {onCycleLang && (
               <button
-                onClick={() => {
-                  onCycleLang();
-                }}
+                onClick={onCycleLang}
                 onMouseEnter={() =>
                   setDockHoverLabel(t.languageTip(langMeta.native, langMeta.short))
                 }
                 title={t.languageTip(langMeta.native, langMeta.short)}
                 aria-label={t.languageTip(langMeta.native, langMeta.short)}
-                className="w-10 h-10 rounded-xl bg-[#111930] border border-[#26355E] text-[#38BDF8] hover:text-white hover:border-[#38BDF8] flex items-center justify-center transition-all cursor-pointer"
+                className="pixel-btn w-10 h-10 text-[#00E5FF] flex items-center justify-center cursor-pointer"
               >
                 <Globe className="w-[17px] h-[17px]" />
               </button>
@@ -544,7 +506,7 @@ export const GameHud: React.FC<GameHudProps> = ({
               onMouseEnter={() => setDockHoverLabel(t.pauseTip(levelId, levelTitle))}
               title={t.pauseAria}
               aria-label={t.pauseAria}
-              className="w-10 h-10 rounded-xl bg-[#111930] border border-[#26355E] text-[#CBD5E1] hover:text-white hover:border-[#475F9E] flex items-center justify-center transition-all cursor-pointer"
+              className="pixel-btn w-10 h-10 text-[#E2E8F0] flex items-center justify-center cursor-pointer"
             >
               <Pause className="w-[17px] h-[17px]" />
             </button>
